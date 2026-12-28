@@ -1,0 +1,110 @@
+[
+  {
+    "id": "task-output",
+    "stage": "task",
+    "title": "競賽目標與輸出",
+    "source": "AIdea 競賽規則｜評估標準；evaluation kit §3、§8",
+    "url": "https://www.aidea-web.tw/topic/3c8ec48b-0dff-4b14-9b5e-d91bbb98c699?lang=zh",
+    "keywords": "任務 分類 偵測 定位 要交 模型輸出 root cause detection TIoU score",
+    "text": "系統須找出每張影像中的太陽能模組，輸出正常模組、熱斑或裂紋的標籤與位置。異常物件另附繁體中文根因文字。總分由 70% 瑕疵定位 F1_TIoU 和 30% 根因文字 F1_TEXT 組成。這是物件級預測，影像可以含多個模組。"
+  },
+  {
+    "id": "task-scope",
+    "stage": "task",
+    "title": "異常定位範圍",
+    "source": "evaluation kit §4；資料集補充說明｜類別",
+    "keywords": "mask polygon 點 座標 熱點 小框 裂痕 裂紋 框整片 panel 模組 遮罩",
+    "text": "正常、熱斑和裂紋的目標區域都是整片模組。熱斑的小亮點或裂紋的一條線可供分類或根因分析，送出的多邊形仍應描述所屬模組的邊界。同一模組原則上只標一種類別。"
+  },
+  {
+    "id": "data-pairs",
+    "stage": "data",
+    "title": "EO／IR 配對與各自的座標",
+    "source": "資料集補充說明｜影像配對；evaluation kit §4、FAQ Q12",
+    "keywords": "eo ir rgb thermal visible pair fusion align resize 對齊 同名 解析度 視角 融合",
+    "text": "EO 是 RGB 可見光，IR 是熱紅外線。同名檔案在同一時刻拍攝，可用於配對，但解析度與視角可能不同，不保證像素對齊。標註座標屬各自模態。評分時 EO 和 IR 是兩張各自獨立的影像。"
+  },
+  {
+    "id": "data-labels",
+    "stage": "data",
+    "title": "三種標籤與 LabelMe 格式",
+    "source": "資料集補充說明｜類別與標註格式；evaluation kit §4",
+    "keywords": "labelme shapes shape_type polygon solar_panel crack hotspot reason 標注 熱斑 黑底 模態",
+    "text": "訓練標註採 LabelMe JSON，shapes 中每個物件包含 label、points、shape_type 和 reason。正常名為 solar_panel，reason 為 null；crack 只出現在 EO；hotspot 只出現在 IR。影像已去識別化，標註框外區域填黑。"
+  },
+  {
+    "id": "data-split",
+    "stage": "data",
+    "title": "按拍攝序列切分驗證資料",
+    "source": "資料集補充說明｜分組資訊（train_groups.csv）",
+    "keywords": "group frame_id GroupShuffleSplit leakage validation split G01 同場景 抽樣 切分 資料洩漏 近重複",
+    "text": "train_groups.csv 以 frame_id 對應 group，同組影格來自同次連續拍攝，畫面高度相似。驗證切分時以 group 為單位，並讓同一影格的 EO／IR 留在同一側，減少近重複資料造成的樂觀估計。test 不提供分組。"
+  },
+  {
+    "id": "model-baseline",
+    "stage": "modeling",
+    "title": "少樣本基準與分階段建模",
+    "source": "AIdea 競賽介紹；課堂實作方法筆記",
+    "url": "https://www.aidea-web.tw/topic/3c8ec48b-0dff-4b14-9b5e-d91bbb98c699?lang=zh",
+    "keywords": "少樣本 baseline segmentation crop classifier YOLO 紀錄 分割 模組 裁切 正負樣本",
+    "text": "可先用小基準把模組定位與模組內分類分開驗證。固定相同標註群組，比較標註框裁切與實際定位候選裁切的分類表現。少樣本實驗先控制驗證切分和單一變因，再考慮類別權重、困難負樣本或額外資料。這些是可驗證的方法選擇。"
+  },
+  {
+    "id": "model-fp",
+    "stage": "modeling",
+    "title": "正常模組誤判與門檻",
+    "source": "evaluation kit §3.1、§5；課堂實作方法筆記",
+    "keywords": "false positive fp tp precision recall 門檻 hard negative 裂紋 誤判 刮痕 間隙 太多",
+    "text": "提交檔的 confidence 不參與評分，送出的每個框都會影響定位精確率。可在固定驗證組同時看異常 TP、正常模組被誤判的 FP、漏檢和總框數。調高門檻、困難負樣本、候選框訓練各有不同取捨，使用相同標註和相同候選可比較。"
+  },
+  {
+    "id": "model-root",
+    "stage": "modeling",
+    "title": "根因文字與多模態驗證",
+    "source": "evaluation kit §6、§7；課堂實作方法筆記",
+    "keywords": "VLM 大語言 原因 根因 root cause hallucination IR EO 繁體中文 ground truth 參考",
+    "text": "先驗證模組定位及異常類別能否成功配對，再對可配對的異常分析文字。對異常輸出一段繁體中文根因描述，將影像可見現象與推測的形成原因分開，不把影像不足以確認的成因說成已觀察的事實。"
+  },
+  {
+    "id": "submit-schema",
+    "stage": "submission",
+    "title": "提交 JSON 與官方檢查器",
+    "source": "evaluation kit 快速上手、§3、§9–10",
+    "keywords": "key json make_submission csv 1392 1,392 696 格式 檔名 utf-8 bom 路徑 產出",
+    "text": "單一 UTF-8 無 BOM JSON 頂層是物件。鍵需精確符合 test_images.csv 的相對路徑；清單共 1,392 個路徑，EO 和 IR 各 696。make_submission.py --template 可建立完整範本，--check 可驗證格式。格式通過只表示可解析及基本檢查通過，不能證明模型品質或所有影像均已推論。缺少鍵或對應空陣列時，評分視為沒有偵測結果。"
+  },
+  {
+    "id": "submit-geometry",
+    "stage": "submission",
+    "title": "多邊形頂點與 reason 欄位",
+    "source": "evaluation kit §3.1、§4、§7.2",
+    "keywords": "points polygon rectangle bbox two corners IoU 無效 座標 reason null 缺漏 大寫",
+    "text": "points 是 2 至 100 組像素座標。2 點視為對角點軸對齊矩形，3 點以上依序連成多邊形。面積為零的框不會得分，格式檢查仍可能通過。reason 欄位使用小寫；異常若缺漏、null 或空白，配對成功時該筆文字分數為 0。正常模組不讀 reason。"
+  },
+  {
+    "id": "submit-rules",
+    "stage": "submission",
+    "title": "競賽提交規則與截止時間",
+    "source": "AIdea 競賽規則｜活動時間、預測結果上傳；HW4 p.2",
+    "url": "https://www.aidea-web.tw/topic/3c8ec48b-0dff-4b14-9b5e-d91bbb98c699?lang=zh",
+    "keywords": "日期 截止 每日 3 次 submission team public private 手動 人工 標記 正式",
+    "text": "AI CUP 預測結果提交在臺灣時間 2026-12-04 23:59:59 截止，開放期間每隊每天最多 3 次。比賽規定要求預測來自隊伍模型，HW4 課綱也禁止人工標註或手改測試結果。Private 使用截止前最後一筆有效提交，沒有另一個 Private 上傳額度。"
+  },
+  {
+    "id": "review-metric",
+    "stage": "review",
+    "title": "定位與文字分數的拆解",
+    "source": "evaluation kit §5–8",
+    "keywords": "score F1_TIoU F1_TEXT 0.7 0.3 BERTScore IoU 0.5 定位 配對 調和 平均 根因 未配對",
+    "text": "總分為 0.7 × F1_TIoU + 0.3 × F1_TEXT。定位分數依重疊與多餘、重複及漏檢情形評估。文字分數僅計入同圖、同異常類、IoU >= 0.5 且一對一配對成功的實例；空白 reason 得 0。根因分數依隱藏成因類別彙整，缺少整個成因類別的有效配對會讓調和彙整歸零。"
+  },
+  {
+    "id": "review-leaderboard",
+    "stage": "review",
+    "title": "本機驗證、Public 與 Private",
+    "source": "AIdea 競賽規則｜活動時間、最終評測；evaluation kit §5、§8",
+    "url": "https://www.aidea-web.tw/topic/3c8ec48b-0dff-4b14-9b5e-d91bbb98c699?lang=zh",
+    "keywords": "rank leaderboard public private 排名 公開 最終 隱藏 測試 本地 外部 名次",
+    "text": "Public 與 Private 以不同隱藏測試子集評分。本地驗證記錄的是自選有標註資料上的結果。Private Leaderboard 在 2026-12-09 公布，主辦最終名次依評測與審查，官方時程列 2027-01-13。課程補充公告以正式結果換算班內名次。格式檢查與本機分數都不能推導隊伍正式名次。"
+  }
+]

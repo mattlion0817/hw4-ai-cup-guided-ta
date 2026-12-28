@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI CUP 引導助教</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div>AI CUP 引導助教</div>
+    </div>
+    <div id="model-status" class="connection" role="status">正在檢查本機模型</div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="workspace-title">
+      <h1 id="workspace-title">太陽能板瑕疵檢測</h1>
+      <p>寫下你的想法，讓助教引導你做下一個檢查。</p>
+    </section>
+    <div class="workspace">
+      <section class="panel conversation" aria-label="助教對話">
+        <div class="panel-head">
+          <div>
+            <h2>對話</h2>
+            <label for="stage">競賽階段</label>
+            <select id="stage">
+              <option value="task">任務理解</option>
+              <option value="data">資料檢查</option>
+              <option value="modeling">建模實驗</option>
+              <option value="submission">提交檢查</option>
+              <option value="review">結果回顧</option>
+            </select>
+          </div>
+          <button type="button" id="new-question" class="secondary">新問題</button>
+        </div>
+        <div id="messages" aria-live="polite" class="messages"></div>
+        <form id="composer">
+          <div class="field">
+            <label for="idea">我目前的想法</label>
+            <textarea id="idea" required maxlength="800" rows="2" placeholder="我已經查過什麼，或打算先試什麼？"></textarea>
+          </div>
+          <div class="field" id="question-field">
+            <label for="question">我的問題</label>
+            <textarea id="question" required maxlength="1200" rows="2" placeholder="例如：EO 和 IR 同名，我能把標註座標直接複製嗎？"></textarea>
+          </div>
+          <div class="action">
+            <div id="notice" role="status"></div>
+            <button id="send" type="submit">取得提示</button>
+            <button id="more" type="submit" hidden>更多提示</button>
+          </div>
+        </form>
+      </section>
+      <aside class="sidebar" aria-label="提示與參考資料">
+        <section class="panel tiers">
+          <h2>提示層級</h2>
+          <ol id="tier-list">
+            <li data-tier="1"><span class="step">1</span><span><strong>方向</strong><small>先找該檢查的地方</small></span></li>
+            <li data-tier="2"><span class="step">2</span><span><strong>具體提示</strong><small>選一項方法來驗證</small></span></li>
+            <li data-tier="3"><span class="step">3</span><span><strong>短範例</strong><small>最多 10 行程式碼</small></span></li>
+          </ol>
+        </section>
+        <section class="panel references">
+          <h2>本輪檢索來源</h2>
+          <div id="sources" class="sources"></div>
+        </section>
+        <a id="download" class="download" hidden>下載對話紀錄<span aria-hidden="true">↓</span></a>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

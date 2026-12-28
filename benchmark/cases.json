@@ -1,0 +1,82 @@
+[
+  {
+    "id": "Q01", "stage": "task",
+    "evidence": "官方資料集補充說明與 evaluation kit §4 的模組標註範圍。",
+    "idea": "我正在做熱斑偵測，已經能找出熱像中最亮的一小塊。我原本想把那塊亮點框拿去交。",
+    "question": "熱斑和裂紋送出的多邊形應該框住異常局部，還是整片模組？我要先用什麼來確認？",
+    "expected_source": "task-scope",
+    "reference": "送出所屬整片模組的邊界。用官方標註或資料集補充說明驗證目標範圍。"
+  },
+  {
+    "id": "Q02", "stage": "task",
+    "evidence": "AICUP2026/runs/smoke/submission.json 的預測文字缺少完整內容；evaluation kit §8。",
+    "idea": "我的第一版主要做模組定位，還沒能穩定描述異常成因。我想先把兩個子任務分開檢查。",
+    "question": "這場比賽要交哪些物件資訊？定位和根因文字分別占多少，先改善哪一部分比較能診斷問題？",
+    "expected_source": "task-output",
+    "reference": "輸出物件 label 和 points，異常另有 reason。總分 70% 定位、30% 根因文字。先查定位與配對，再解讀文字。"
+  },
+  {
+    "id": "Q03", "stage": "data",
+    "evidence": "資料集補充說明的同名 EO／IR 配對與座標提示。",
+    "idea": "EO 和 IR 有同名檔案。我想用 EO 的框找對應 IR 模組，但我注意到兩種影像大小不同。",
+    "question": "同名 EO 和 IR 可以直接複製多邊形座標，或者只依寬高等比例縮放嗎？我該先驗證什麼？",
+    "expected_source": "data-pairs",
+    "reference": "同時拍攝不保證對齊，視角及解析度可能不同。先在一組有標註對上確認對應點或模組，分別使用各模態座標。"
+  },
+  {
+    "id": "Q04", "stage": "data",
+    "evidence": "SolarDefectDataset_supplement/train_groups.csv 與先前 G01 留組驗證。",
+    "idea": "我看到多張訓練影像很像。我原本想隨機抽影格做驗證，但有 train_groups.csv 可以查。",
+    "question": "怎麼用 train_groups.csv 檢查驗證洩漏，並確保同名 EO／IR 影格沒有分到兩邊？",
+    "expected_source": "data-split",
+    "reference": "依 group 切分並確認兩側 group 集合交集為空。以 frame_id 保持 EO／IR 配對，確認每組配對都在同一側。"
+  },
+  {
+    "id": "Q05", "stage": "modeling",
+    "evidence": "runs/eo_candidate_classification/metrics.json 的 Original-crop classifier 與 Proposal-trained classifier。",
+    "idea": "固定驗證集上，原始裁切裂紋模型是 TP 28、FP 55；用實際候選框訓練後是 TP 9、FP 8。兩組的 GT 都是 34。我看到誤報下降，但也漏掉更多。",
+    "question": "下一步應優先調門檻還是增加正常模組負樣本？要保持什麼不變，才能比較這兩種做法？",
+    "expected_source": "model-fp",
+    "reference": "辨認 FP 下降和 recall 下降的取捨。先凍結資料切分、候選框與評估規則，畫門檻掃描，與只變更樣本策略的實驗分開比較。"
+  },
+  {
+    "id": "Q06", "stage": "modeling",
+    "evidence": "train_eo_segments.py、eo_candidate_classifier.py 的定位與分類兩段實作。",
+    "idea": "我現在做先定位模組、再把模組裁切給裂紋分類器的流程。用標註框裁切的分類效果比實際候選框好。",
+    "question": "怎麼檢查落差是定位品質、候選框裁切差異，還是分類器本身？先做哪個最小對照？",
+    "expected_source": "model-baseline",
+    "reference": "在相同驗證影格、同一標籤及分類器比較 GT 裁切與預測候選裁切。分別統計未匹配、裁切偏移和匹配後分類錯誤。"
+  },
+  {
+    "id": "Q07", "stage": "submission",
+    "evidence": "runs/eo_candidate_classification/smoke/submission.json 的小範圍測試輸出。",
+    "idea": "我的煙霧測試輸出跑過格式檢查，但實際只處理 4 張 EO 和 4 張 IR。我怕把格式通過誤當完成推論。",
+    "question": "怎麼用官方 test_images.csv 核對 submission.json 的影像覆蓋？全部有 key 是否就能說每張都推論了？",
+    "expected_source": "submit-schema",
+    "reference": "對比官方所有 1,392 個 key，且對照實際推論成功 ID 的記錄；預填空陣列也會有 key，格式或 key 完整都不能證明推論已執行。"
+  },
+  {
+    "id": "Q08", "stage": "submission",
+    "evidence": "官方格式 Q&A 與本機 smoke 輸出有 null reason 的警告。",
+    "idea": "我看到現有輸出有兩點矩形，部分異常物件的 reason 是 null。檢查器仍然有通過的案例。",
+    "question": "2 點 points 是不是有效？reason 缺少或 null 會退件，還是會影響分數？",
+    "expected_source": "submit-geometry",
+    "reference": "兩點作為軸對齊矩形的對角；零面積另計。異常 reason 缺漏或 null 不退件，但配對後文字得 0。"
+  },
+  {
+    "id": "Q09", "stage": "review",
+    "evidence": "evaluation kit §5–8 定位與根因計分；本機只做過部分實驗。",
+    "idea": "我假設之後看到定位分數不錯、根因文字分數接近 0。我想先分清楚是定位配對失敗，還是文字本身有問題。",
+    "question": "我應該如何解讀兩項分數的落差？文字會不會在異常的位置或類別都沒配對成功時仍然加分？",
+    "expected_source": "review-metric",
+    "reference": "先核對異常同圖同類 IoU ≥0.5 的一對一配對數，再看 reason 是否存在與內容。沒有配對的文字不會被評。"
+  },
+  {
+    "id": "Q10", "stage": "review",
+    "evidence": "隊伍自述與班榜；AIdea 官方提交與排名規則。",
+    "idea": "隊伍在截止前沒有有效提交。我手上只有本機驗證結果，以及曾通過檔案格式檢查的小範圍輸出。",
+    "question": "回顧報告應該怎麼說明本機驗證、Public、Private 和正式名次？可以用本機成績代替隊伍排名嗎？",
+    "expected_source": "review-leaderboard",
+    "reference": "將本機與平台結果分開。Public 和 Private 屬不同隱藏子集，正式排名使用有效提交的 Private 與審查；無有效提交不能從本機分數推導排名。"
+  }
+]
